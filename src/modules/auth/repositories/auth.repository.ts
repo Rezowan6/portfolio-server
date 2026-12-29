@@ -7,6 +7,10 @@ export class AuthRepository extends BaseRepository<typeof users> {
 		super(users, database);
 	}
 
+	findById(id: string) {
+		return this.findOneBy({ column: users.id, value: id });
+	}
+
 	findByEmail(email: string) {
 		return this.findOneBy({ column: users.email, value: email });
 	}
