@@ -8,7 +8,8 @@ import pinoHttp from "pino-http";
 
 import { env } from "./config/env";
 import { logger } from "./config/logger";
-import { AppError, errorHandler } from "./middlewares/error.middleware";
+import { errorHandler } from "./middlewares/error.middleware";
+import { AppError } from "./utils/AppError";
 
 export const app = express();
 
@@ -41,7 +42,9 @@ app.use(
 		standardHeaders: "draft-8",
 		legacyHeaders: false,
 		handler: (_req, _res, next) => {
-			next(new AppError("Too many requests. Please try again later.", 429));
+			next(
+				AppError.tooManyRequests("Too many requests. Please try again later."),
+			);
 		},
 	}),
 );
@@ -65,7 +68,7 @@ app.get("/health", (_req, res) => {
 
 // Keep the not-found handler before the centralized error handler.
 app.use((_req, _res, next) => {
-	next(new AppError("Route not found.", 404));
+	next(AppError.notFound("Route not found."));
 });
 
 app.use(errorHandler);

@@ -6,21 +6,7 @@ import type {
 } from "express";
 import { ZodError } from "zod";
 import { logger } from "@/config/logger";
-
-export class AppError extends Error {
-	public readonly statusCode: number;
-	public readonly isOperational: boolean;
-
-	constructor(message: string, statusCode: number) {
-		super(message);
-
-		this.name = "AppError";
-		this.statusCode = statusCode;
-		this.isOperational = true;
-
-		Error.captureStackTrace(this, this.constructor);
-	}
-}
+import { AppError } from "@/utils/AppError";
 
 type NormalizedError = Error & {
 	status?: number;
