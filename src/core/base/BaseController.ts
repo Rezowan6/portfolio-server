@@ -1,20 +1,23 @@
 import type { Response } from "express";
 
+import {
+	sendCreatedResponse as sendCreated,
+	sendResponse as send,
+	type SendResponseOptions,
+} from "@/utils/sendResponse";
+
 export abstract class BaseController {
 	protected sendResponse<T>(
 		res: Response,
-		message: string,
-		data?: T,
-		statusCode = 200,
+		options: SendResponseOptions<T>,
 	) {
-		return res.status(statusCode).json({
-			success: true,
-			message,
-			...(data !== undefined ? { data } : {}),
-		});
+		return send(res, options);
 	}
 
-	protected sendCreatedResponse<T>(res: Response, message: string, data?: T) {
-		return this.sendResponse(res, message, data, 201);
+	protected sendCreatedResponse<T>(
+		res: Response,
+		options: Omit<SendResponseOptions<T>, "statusCode">,
+	) {
+		return sendCreated(res, options);
 	}
 }
