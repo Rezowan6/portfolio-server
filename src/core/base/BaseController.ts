@@ -1,16 +1,13 @@
 import type { Response } from "express";
 
 import {
-	sendCreatedResponse as sendCreated,
-	sendResponse as send,
 	type SendResponseOptions,
+	sendResponse as send,
+	sendCreatedResponse as sendCreated,
 } from "@/utils/sendResponse";
 
 export abstract class BaseController {
-	protected sendResponse<T>(
-		res: Response,
-		options: SendResponseOptions<T>,
-	) {
+	protected sendResponse<T>(res: Response, options: SendResponseOptions<T>) {
 		return send(res, options);
 	}
 

@@ -1,18 +1,46 @@
+import { eq, type GetColumnData } from "drizzle-orm";
+import type { PgTable } from "drizzle-orm/pg-core";
+
 import { db } from "@/config/db";
 import type {
 	Database,
 	DatabaseTransaction,
 } from "@/core/types/database.types";
 
-export abstract class BaseRepository {
-	protected readonly db: Database;
+type TableColumn<TTable extends PgTable> =
+	TTable["_"]["columns"][keyof TTable["_"]["columns"]];
 
-	protected constructor(database: Database = db) {
+type _FindOneByParams<TColumn> = {
+	column: TColumn;
+	value: TColumn extends TableColumn<infer _TTable>
+		? GetColumnData<TColumn, "raw">
+		: never;
+};
+
+export abstract class BaseRepository<TTable extends PgTable> {
+	protected readonly db: Database;
+	protected readonly table: TTable;
+
+	protected constructor(table: TTable, database: Database = db) {
 		this.db = database;
+		this.table = table;
+	}
+
+	protected async findOneBy<TColumn extends TableColumn<TTable>>(params: {
+		column: TColumn;
+		value: GetColumnData<TColumn, "raw">;
+	}): Promise<TTable["$inferSelect"] | undefined> {
+		const [record] = await this.db
+			.select()
+			.from(this.table as PgTable)
+			.where(eq(params.column, params.value))
+			.limit(1);
+
+		return record as TTable["$inferSelect"] | undefined;
 	}
 
 	protected transaction<T>(
-		callback: (transaction: DatabaseTransaction) => Promise<T>,
+		callback: (tx: DatabaseTransaction) => Promise<T>,
 	): Promise<T> {
 		return this.db.transaction(callback);
 	}
