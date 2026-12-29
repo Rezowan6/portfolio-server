@@ -12,7 +12,7 @@ app.disable("x-powered-by");
 app.use(...globalMiddlewares);
 
 // Register application routes.
-app.use("/api/v1", routes);
+app.use(routes);
 
 // Handle unknown routes.
 app.use(notFoundMiddleware);

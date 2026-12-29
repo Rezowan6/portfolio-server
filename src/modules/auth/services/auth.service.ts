@@ -29,8 +29,7 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		const passwordHash = await hashPassword(input.password);
 
 		const createdUser = await authRepository.createUser({
-			name: input.name,
-			email: input.email,
+			...input,
 			passwordHash,
 		});
 

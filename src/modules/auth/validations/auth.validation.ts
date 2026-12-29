@@ -1,5 +1,5 @@
 import { z } from "zod";
-
+import { userRoleEnum } from "@/database/schema";
 import { emailSchema, passwordSchema } from "@/validations/common.schema";
 
 export const registerSchema = z
@@ -7,6 +7,7 @@ export const registerSchema = z
 		name: z.string().trim().min(2).max(100),
 		email: emailSchema,
 		password: passwordSchema,
+		role: z.enum(userRoleEnum.enumValues).optional(),
 	})
 	.strict();
 
