@@ -1,12 +1,12 @@
 import type { Response } from "express";
 
-type SuccessResponse<T> = {
+export type SuccessResponse<T> = {
 	success: true;
 	message: string;
 	data?: T;
 };
 
-type SendResponseOptions<T> = {
+export type SendResponseOptions<T> = {
 	message: string;
 	data?: T;
 	statusCode?: number;
