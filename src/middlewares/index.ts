@@ -7,7 +7,6 @@ import {
 	jsonParser,
 	urlEncodedParser,
 } from "./parser.middleware";
-import { apiRateLimiter } from "./rateLimit.middleware";
 import { requestLogger } from "./requestLogger.middleware";
 import { securityMiddleware } from "./security.middleware";
 
@@ -19,5 +18,4 @@ export const globalMiddlewares: RequestHandler[] = [
 	jsonParser,
 	urlEncodedParser,
 	cookieParserMiddleware,
-	apiRateLimiter,
 ];
