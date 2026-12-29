@@ -10,6 +10,7 @@ import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { errorHandler } from "./middlewares/error.middleware";
 import { AppError } from "./utils/AppError";
+import { sendResponse } from "./utils/sendResponse";
 
 export const app = express();
 
@@ -50,16 +51,16 @@ app.use(
 );
 
 app.get("/", (_req, res) => {
-	res.status(200).json({
-		success: true,
+	return sendResponse(res, {
 		message: "Rezowan Portfolio API is running.",
-		environment: env.NODE_ENV,
+		data: {
+			environment: env.NODE_ENV,
+		},
 	});
 });
 
 app.get("/health", (_req, res) => {
-	res.status(200).json({
-		success: true,
+	return sendResponse(res, {
 		message: "Server is healthy.",
 	});
 });
