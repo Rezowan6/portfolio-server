@@ -1,7 +1,7 @@
-export abstract class BaseService {
-	protected constructor() {}
+export abstract class BaseService<TDependencies extends object> {
+	protected readonly dependencies: TDependencies;
 
-	protected async execute<T>(operation: () => Promise<T>): Promise<T> {
-		return operation();
+	protected constructor(dependencies: TDependencies) {
+		this.dependencies = dependencies;
 	}
 }
