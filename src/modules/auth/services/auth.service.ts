@@ -4,7 +4,7 @@ import { hashPassword } from "@/utils/password";
 import { type PublicUser, toPublicUser } from "../mappers/auth.mapper";
 import {
 	type AuthRepository,
-	authRepository,
+	defaultAuthRepository,
 } from "../repositories/auth.repository";
 import type { RegisterInput } from "../validations/auth.validation";
 
@@ -13,8 +13,8 @@ type AuthServiceDependencies = {
 };
 
 export class AuthService extends BaseService<AuthServiceDependencies> {
-	constructor(repository: AuthRepository = authRepository) {
-		super({ authRepository: repository });
+	constructor(authRepository: AuthRepository = defaultAuthRepository) {
+		super({ authRepository });
 	}
 
 	async register(input: RegisterInput): Promise<PublicUser> {
