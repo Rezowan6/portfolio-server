@@ -30,22 +30,33 @@ const bootstrap = async () => {
 	}
 };
 
-const shutdown = async (signal: string) => {
+let isShuttingDown = false;
+
+const shutdown = (signal: string) => {
+	if (isShuttingDown) return;
+
+	isShuttingDown = true;
+
 	logger.info(`${signal} received. Shutting down...`);
 
-	io.close(async () => {
-		httpServer.close(async () => {
-			await pool.end();
+	io.close(() => {
+		void pool
+			.end()
+			.then(() => {
+				logger.info("Server shutdown completed.");
 
-			logger.info("Server shutdown completed.");
+				process.exitCode = 0;
+			})
+			.catch((error) => {
+				logger.error(error, "Server shutdown failed.");
 
-			process.exit(0);
-		});
+				process.exitCode = 1;
+			});
 	});
 };
 
-process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGINT", () => shutdown("SIGINT"));
 
-process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 void bootstrap();
