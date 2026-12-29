@@ -1,4 +1,4 @@
-import { eq, type GetColumnData } from "drizzle-orm";
+import { and, eq, type GetColumnData, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 
 import { db } from "@/config/db";
@@ -26,6 +26,18 @@ export abstract class BaseRepository<TTable extends PgTable> {
 		this.table = table;
 	}
 
+	protected async create(
+		input: TTable["$inferInsert"],
+		executor: Database | DatabaseTransaction = this.db,
+	): Promise<TTable["$inferSelect"] | undefined> {
+		const [record] = await executor
+			.insert(this.table as PgTable)
+			.values(input as PgTable["$inferInsert"])
+			.returning();
+
+		return record as TTable["$inferSelect"] | undefined;
+	}
+
 	protected async findOneBy<TColumn extends TableColumn<TTable>>(params: {
 		column: TColumn;
 		value: GetColumnData<TColumn, "raw">;
@@ -39,16 +51,13 @@ export abstract class BaseRepository<TTable extends PgTable> {
 		return record as TTable["$inferSelect"] | undefined;
 	}
 
-	protected async create(
-		input: TTable["$inferInsert"],
-		executor: Database | DatabaseTransaction = this.db,
-	): Promise<TTable["$inferSelect"] | undefined> {
-		const [record] = await executor
-			.insert(this.table as PgTable)
-			.values(input as PgTable["$inferInsert"])
-			.returning();
-
-		return record as TTable["$inferSelect"] | undefined;
+	protected async findManyBy(
+		conditions: SQL[],
+	): Promise<TTable["$inferSelect"][]> {
+		return this.db
+			.select()
+			.from(this.table as PgTable)
+			.where(and(...conditions)) as Promise<TTable["$inferSelect"][]>;
 	}
 
 	protected transaction<T>(
