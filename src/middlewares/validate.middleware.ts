@@ -7,17 +7,14 @@ export const validateRequest = (
 	schema: ZodType,
 	target: RequestTarget = "body",
 ): RequestHandler => {
-	return async (req, res, next) => {
+	return async (req, _res, next) => {
 		const result = await schema.safeParseAsync(req[target]);
 
 		if (!result.success) {
 			return next(result.error);
 		}
 
-		res.locals.validated = {
-			...res.locals.validated,
-			[target]: result.data,
-		};
+		req[target] = result.data;
 
 		next();
 	};
