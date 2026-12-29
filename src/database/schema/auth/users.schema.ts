@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	pgTable,
 	text,
@@ -6,7 +7,6 @@ import {
 	uuid,
 	varchar,
 } from "drizzle-orm/pg-core";
-
 import { userRoleEnum, userStatusEnum } from "../enums";
 
 export const users = pgTable(
@@ -18,7 +18,7 @@ export const users = pgTable(
 		passwordHash: varchar("password_hash", {
 			length: 255,
 		}).notNull(),
-		role: userRoleEnum("role").default("admin").notNull(),
+		role: userRoleEnum("role").default("editor").notNull(),
 		status: userStatusEnum("status").default("active").notNull(),
 		avatarUrl: text("avatar_url"),
 
@@ -37,7 +37,12 @@ export const users = pgTable(
 			.defaultNow()
 			.notNull(),
 	},
-	(table) => [uniqueIndex("users_email_unique").on(table.email)],
+	(table) => [
+		uniqueIndex("users_email_unique").on(table.email),
+		uniqueIndex("users_single_admin_unique")
+			.on(table.role)
+			.where(sql`${table.role} = 'admin'`),
+	],
 );
 
 export type TUser = typeof users.$inferInsert;

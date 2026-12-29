@@ -17,7 +17,7 @@ CREATE TABLE "users" (
 	"name" varchar(100) NOT NULL,
 	"email" varchar(255) NOT NULL,
 	"password_hash" varchar(255) NOT NULL,
-	"role" "user_role" DEFAULT 'admin' NOT NULL,
+	"role" "user_role" DEFAULT 'editor' NOT NULL,
 	"status" "user_status" DEFAULT 'active' NOT NULL,
 	"avatar_url" text,
 	"email_verified_at" timestamp with time zone,
@@ -28,4 +28,5 @@ CREATE TABLE "users" (
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "sessions_user_id_idx" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "sessions_refresh_token_hash_unique" ON "sessions" USING btree ("refresh_token_hash");--> statement-breakpoint
-CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree ("email");
+CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree ("email");--> statement-breakpoint
+CREATE UNIQUE INDEX "users_single_admin_unique" ON "users" USING btree ("role") WHERE "users"."role" = 'admin';
