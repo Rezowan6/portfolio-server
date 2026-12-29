@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import * as schema from "../database/schema";
 
 import { env } from "./env";
 
@@ -21,4 +22,4 @@ pool.on("error", (error) => {
 	console.error("Unexpected PostgreSQL pool error:", error);
 });
 
-export const db = drizzle(pool);
+export const db = drizzle(pool, { schema });
