@@ -39,6 +39,18 @@ export abstract class BaseRepository<TTable extends PgTable> {
 		return record as TTable["$inferSelect"] | undefined;
 	}
 
+	protected async create(
+		input: TTable["$inferInsert"],
+		executor: Database | DatabaseTransaction = this.db,
+	): Promise<TTable["$inferSelect"] | undefined> {
+		const [record] = await executor
+			.insert(this.table as PgTable)
+			.values(input as PgTable["$inferInsert"])
+			.returning();
+
+		return record as TTable["$inferSelect"] | undefined;
+	}
+
 	protected transaction<T>(
 		callback: (tx: DatabaseTransaction) => Promise<T>,
 	): Promise<T> {

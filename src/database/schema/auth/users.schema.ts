@@ -39,3 +39,5 @@ export const users = pgTable(
 	},
 	(table) => [uniqueIndex("users_email_unique").on(table.email)],
 );
+
+export type TUser = typeof users.$inferInsert;
