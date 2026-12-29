@@ -24,3 +24,4 @@ export class AuthRepository extends BaseRepository<typeof users> {
 		return this.findManyBy([eq(users.email, email), eq(users.status, status)]);
 	}
 }
+export const authRepository = new AuthRepository();
