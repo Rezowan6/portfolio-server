@@ -3,6 +3,7 @@ import { AppError } from "@/utils/AppError";
 import { createTokenPair, hashToken } from "@/utils/jwt";
 import { comparePassword, hashPassword } from "@/utils/password";
 import { generateUUID } from "@/utils/uuid";
+import type { IEmailService } from "../interfaces/email-service.interface";
 import { type PublicUser, toPublicUser } from "../mappers/auth.mapper";
 import type { AuthRepository } from "../repositories/auth.repository";
 import type { SessionRepository } from "../repositories/session.repository";
@@ -11,6 +12,7 @@ import type { LoginInput, RegisterInput } from "../validations/auth.validation";
 export type AuthServiceDependencies = {
 	authRepository: AuthRepository;
 	sessionRepository: SessionRepository;
+	emailService: IEmailService;
 };
 
 export class AuthService extends BaseService<AuthServiceDependencies> {
@@ -19,7 +21,7 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 	}
 
 	async register(input: RegisterInput): Promise<PublicUser> {
-		const { authRepository } = this.dependencies;
+		const { authRepository, emailService } = this.dependencies;
 
 		const existingUser = await authRepository.findByEmail(input.email);
 
@@ -37,6 +39,8 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		if (!createdUser) {
 			throw AppError.internal("Failed to create user");
 		}
+
+		await emailService.sendWelcomeEmail(createdUser.email);
 
 		return toPublicUser(createdUser);
 	}
