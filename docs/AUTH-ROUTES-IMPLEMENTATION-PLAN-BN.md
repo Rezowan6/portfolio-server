@@ -12,18 +12,18 @@
 
 এই plan-এর লক্ষ্য হলো existing project architecture অনুসরণ করে নিচের বাকি route-গুলো implement করা:
 
-| Method | Route | উদ্দেশ্য |
-|---|---|---|
-| POST | `/refresh-token` | Refresh token rotate করে নতুন access ও refresh token দেওয়া |
-| POST | `/logout` | বর্তমান session revoke করা |
-| POST | `/logout-all` | User-এর সব active session revoke করা |
-| GET | `/me` | Authenticated user-এর নিজের profile পাওয়া |
-| PATCH | `/me` | নিজের profile update করা |
-| PATCH | `/change-password` | বর্তমান password যাচাই করে password পরিবর্তন |
-| POST | `/forgot-password` | Password reset request গ্রহণ করা |
-| POST | `/reset-password` | একবার ব্যবহারযোগ্য reset token দিয়ে password reset |
-| GET | `/sessions` | নিজের active sessions দেখা |
-| DELETE | `/sessions/:id` | নিজের নির্দিষ্ট session revoke করা |
+| Method | Route              | উদ্দেশ্য                                                   |
+| ------ | ------------------ | -------------------------------------------------------- |
+| POST   | `/refresh-token`   | Refresh token rotate করে নতুন access ও refresh token দেওয়া |
+| POST   | `/logout`          | বর্তমান session revoke করা                                  |
+| POST   | `/logout-all`      | User-এর সব active session revoke করা                      |
+| GET    | `/me`              | Authenticated user-এর নিজের profile পাওয়া                  |
+| PATCH  | `/me`              | নিজের profile update করা                                  |
+| PATCH  | `/change-password` | বর্তমান password যাচাই করে password পরিবর্তন                  |
+| POST   | `/forgot-password` | Password reset request গ্রহণ করা                           |
+| POST   | `/reset-password`  | একবার ব্যবহারযোগ্য reset token দিয়ে password reset           |
+| GET    | `/sessions`        | নিজের active sessions দেখা                                |
+| DELETE | `/sessions/:id`    | নিজের নির্দিষ্ট session revoke করা                          |
 
 Existing `POST /register` এবং `POST /login` route পুনরায় implement করা হবে না। কেবল shared security foundation-এর জন্য বিদ্যমান login token-generation helper-এ প্রয়োজনীয় ক্ষুদ্র পরিবর্তন করা যেতে পারে; পুরো login service/controller rewrite করা যাবে না।
 
@@ -190,12 +190,14 @@ src/modules/auth/
 **উদ্দেশ্য:** HttpOnly refresh cookie validate করে token rotation করা এবং নতুন access token ও refresh cookie ফেরত দেওয়া।
 
 ### Repository
+
 `src/modules/auth/repositories/session.repository.ts`
 
 - `findById(sessionId)` — refresh token-এর JWT `jti` থেকে session record lookup।
 - `rotateRefreshToken(input)` — পুরোনো `refreshTokenHash`, session ID, user ID, active status ও expiry condition দিয়ে conditional update; নতুন hash, `expiresAt`, `lastUsedAt` update করে `returning()` result দেবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `refreshToken(refreshToken: string)`
@@ -208,6 +210,7 @@ src/modules/auth/
   - New refresh token service result-এ controller-এর জন্য রাখবে; response JSON-এ পাঠাবে না।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `refreshToken`
@@ -216,6 +219,7 @@ src/modules/auth/
   - response body-তে শুধু access token, token type, access expiry এবং safe session metadata দেবে।
 
 ### Validation ও Route
+
 `src/modules/auth/validations/auth.validation.ts`
 
 - Existing `refreshTokenSchema`-কে cookie validation-এর জন্য reuse/পরিমার্জন করবে; token string empty হতে পারবে না।
@@ -226,6 +230,7 @@ src/modules/auth/
 - এই route-এ access-token middleware থাকবে না; valid refresh cookie নিজেই credential।
 
 ### Acceptance criteria
+
 - Refresh token body বা response JSON-এ নেই।
 - Expired/revoked/mismatched token reject হয়।
 - পুরোনো refresh token একবার rotate হওয়ার পরে দ্বিতীয়বার ব্যবহার করা যায় না।
@@ -239,11 +244,13 @@ src/modules/auth/
 **উদ্দেশ্য:** Refresh cookie-তে শনাক্ত current session revoke এবং browser cookie clear করা।
 
 ### Repository
+
 `src/modules/auth/repositories/session.repository.ts`
 
 - `revokeByIdAndUserIdAndTokenHash(sessionId, userId, refreshTokenHash, revokedAt)` — active session ও token hash match করে conditional revoke করবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `logoutCurrentSession(refreshToken?: string)`
@@ -252,6 +259,7 @@ src/modules/auth/
   - অন্য user বা অন্য session revoke করা যাবে না।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `logout`
@@ -260,12 +268,14 @@ src/modules/auth/
   - Standard success response দেবে।
 
 ### Route
+
 `src/modules/auth/routes/auth.routes.ts`
 
 - `router.post("/logout", authController.logout)`।
 - Access token বাধ্যতামূলক নয়; cookie-based current-session logout support করবে।
 
 ### Acceptance criteria
+
 - Logout-এর পর session refresh token আর valid নয়।
 - Cookie browser থেকে clear হয়।
 - Missing/invalid cookie-তেও client-এর logout flow idempotent থাকে।
@@ -278,16 +288,19 @@ src/modules/auth/
 **উদ্দেশ্য:** Authenticated user-এর সব session revoke করা এবং বর্তমান browser-এর refresh cookie clear করা।
 
 ### Repository
+
 `src/modules/auth/repositories/session.repository.ts`
 
 - `revokeAllByUserId(userId, revokedAt, executor?)` — user-এর সব non-revoked session এক query-তে revoke করবে; transaction executor support থাকবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `logoutAll(userId)` — authenticated user-এর সব active session revoke করবে। Client-supplied user ID ব্যবহার করবে না।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `logoutAll`
@@ -296,11 +309,13 @@ src/modules/auth/
   - success response দেবে।
 
 ### Route
+
 `src/modules/auth/routes/auth.routes.ts`
 
 - `router.post("/logout-all", authenticate, authController.logoutAll)`।
 
 ### Acceptance criteria
+
 - User-এর সব active refresh session revoke হয়।
 - Auth middleware session lookup করার কারণে পুরোনো access token-ও পরবর্তী request-এ reject হয়।
 - অন্য user-এর session untouched থাকে।
@@ -313,26 +328,31 @@ src/modules/auth/
 **উদ্দেশ্য:** বর্তমান authenticated user-এর safe profile ফেরত দেওয়া।
 
 ### Repository
+
 `AuthRepository.findById(id)` ইতোমধ্যে আছে; নতুন repository method প্রয়োজন নেই, যদি audit-এ অতিরিক্ত query requirement না পাওয়া যায়।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `getMe(userId)` — existing `findById()` ও `toPublicUser()` reuse করবে; user না থাকলে `AppError.notFound()`।
 - বর্তমান `get(userId)` method শুধু `/me`-এর জন্য ব্যবহারযোগ্য হলে rename/reuse করবে; duplicate get logic তৈরি করবে না।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `getMe` — `req.auth.userId` service-এ পাঠাবে এবং existing response contract ব্যবহার করবে।
 
 ### Route
+
 `src/modules/auth/routes/auth.routes.ts`
 
 - `router.get("/me", authenticate, authController.getMe)`।
 - বর্তমান `GET /:id` route সরাতে হবে/explicitly deprecate করতে হবে, যদি repository-তে অন্য documented public use না পাওয়া যায়। Arbitrary user ID দিয়ে Auth module থেকে public user lookup রাখা যাবে না।
 
 ### Acceptance criteria
+
 - অন্য user ID দিয়ে profile access করার সুযোগ নেই।
 - Password hash বা অন্য private field response-এ নেই।
 - Missing/deleted user safe error পায়।
@@ -344,21 +364,25 @@ src/modules/auth/
 **উদ্দেশ্য:** নিজের অনুমোদিত profile fields update করা।
 
 ### Repository
+
 `src/modules/auth/repositories/auth.repository.ts`
 
 - `updateProfileById(userId, input)` — allowlisted `name`/`avatarUrl` এবং `updatedAt` update করে updated row `returning()` করবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `updateMe(userId, input)` — user existence check, repository update, `toPublicUser()` mapping।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `updateMe` — `req.auth.userId` এবং validated body ব্যবহার করবে।
 
 ### Validation
+
 `src/modules/auth/validations/auth.validation.ts`
 
 - `updateProfileSchema`:
@@ -368,9 +392,11 @@ src/modules/auth/
   - `role`, `status`, `email`, `passwordHash`, `emailVerifiedAt` reject হবে। Email change এই feature-এর অংশ নয়।
 
 ### Route
+
 `router.patch("/me", authenticate, validate(updateProfileSchema), authController.updateMe)`।
 
 ### Acceptance criteria
+
 - শুধু authenticated user's profile update হয়।
 - Empty body ও unknown fields reject হয়।
 - Role/status/password/email verification alter করা যায় না।
@@ -383,6 +409,7 @@ src/modules/auth/
 **উদ্দেশ্য:** Current password যাচাই করে password update এবং অন্য device-এর sessions revoke করা।
 
 ### Repository
+
 `src/modules/auth/repositories/auth.repository.ts`
 
 - `updatePasswordById(userId, passwordHash, updatedAt, executor?)` — password hash ও update timestamp পরিবর্তন করবে।
@@ -393,6 +420,7 @@ src/modules/auth/
 - `revokeOtherSessionsByUserId(userId, currentSessionId, revokedAt, executor?)` — current session বাদে user-এর বাকি active sessions revoke করবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `changePassword(userId, currentSessionId, input)`
@@ -404,11 +432,13 @@ src/modules/auth/
   - Current session অক্ষত রাখবে, যাতে user device-এ logged-in থাকে।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `changePassword` — `req.auth.userId` ও `req.auth.sessionId` service-এ পাঠাবে; password/hash response-এ পাঠাবে না।
 
 ### Validation
+
 `changePasswordSchema`:
 
 - `currentPassword`: non-empty string, bcrypt byte limit অতিক্রম করবে না।
@@ -416,9 +446,11 @@ src/modules/auth/
 - `.strict()`। Confirmation field প্রয়োজন হলে UI-side confirmation হবে; API-তে duplicate field অকারণে যোগ নয়।
 
 ### Route
+
 `router.patch("/change-password", authenticate, validate(changePasswordSchema), authController.changePassword)`।
 
 ### Acceptance criteria
+
 - Current password ছাড়া password বদলানো যায় না।
 - Password hash only store হয়।
 - Database transaction fail হলে password update ও session revoke—কোনোটিই partial থাকবে না।
@@ -431,24 +463,29 @@ src/modules/auth/
 **উদ্দেশ্য:** Authenticated user-এর নিজের active sessions safe metadata-সহ তালিকা দেওয়া।
 
 ### Repository
+
 `src/modules/auth/repositories/session.repository.ts`
 
 - `findActiveByUserId(userId, now)` — `userId`, `revokedAt IS NULL`, `expiresAt > now` দিয়ে filter; `createdAt DESC` order।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `listSessions(userId, currentSessionId)` — session result safe shape-এ map করবে; প্রতিটি row-তে `isCurrent` field যোগ করবে।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `listSessions` — `req.auth.userId` ও `req.auth.sessionId` ব্যবহার করবে।
 
 ### Route
+
 `router.get("/sessions", authenticate, authController.listSessions)`।
 
 ### Response allowlist
+
 - `id`
 - `userAgent`
 - `ipAddress` (privacy policy অনুযায়ী mask করা যেতে পারে)
@@ -460,6 +497,7 @@ src/modules/auth/
 `refreshTokenHash`, raw token বা internal database-only fields expose করা যাবে না।
 
 ### Acceptance criteria
+
 - শুধু নিজের active, unexpired sessions দেখা যায়।
 - Expired/revoked session list-এ নেই।
 - Current session সঠিকভাবে identify হয়।
@@ -472,28 +510,34 @@ src/modules/auth/
 **উদ্দেশ্য:** নিজের নির্দিষ্ট session revoke করা।
 
 ### Repository
+
 `src/modules/auth/repositories/session.repository.ts`
 
 - `revokeByIdAndUserId(sessionId, userId, revokedAt)` — session ID ও owner দুটো match না করলে update নয়; active row revoke করে result দেবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `revokeSession(userId, sessionId)` — ownership যাচাই; অন্য user-এর session ID হলে কোনো mutation হবে না। Not-found response policy consistent রাখবে।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `revokeSession` — `req.auth.userId` ও validated route param service-এ পাঠাবে।
 - `req.auth.sessionId`-এর সঙ্গে target ID match হলে current refresh cookie clear করবে; অন্য device revoke করলে current cookie clear করবে না।
 
 ### Validation
+
 - Existing `idParamSchema` reuse করে `:id` UUID validate।
 
 ### Route
+
 `router.delete("/sessions/:id", authenticate, validate(idParamSchema, "params"), authController.revokeSession)`।
 
 ### Acceptance criteria
+
 - User শুধু নিজের session revoke করতে পারে।
 - Current session revoke করলে পরবর্তী request-এ current access token reject হয় এবং cookie clear হয়।
 - অন্য device revoke করলে current device login state নষ্ট হয় না।
@@ -506,6 +550,7 @@ src/modules/auth/
 **উদ্দেশ্য:** Email অনুযায়ী reset flow শুরু করা, কিন্তু account existence leak না করা।
 
 ### Database/schema/migration
+
 `src/database/schema/auth/users.schema.ts`
 
 - `passwordResetTokenHash` — nullable hashed token field (`varchar(64)` যথেষ্ট SHA-256 hex length)।
@@ -521,11 +566,13 @@ src/modules/auth/
 - `PublicUser` type/mapping-এ `passwordResetTokenHash` ও `passwordResetExpiresAt`-সহ সব sensitive fields omit নিশ্চিত করতে হবে। শুধু `passwordHash` omit করলেই যথেষ্ট হবে না।
 
 ### Repository
+
 `src/modules/auth/repositories/auth.repository.ts`
 
 - `savePasswordResetToken(userId, tokenHash, expiresAt)` — user row-তে hash/expiry store করবে।
 
 ### Email abstraction
+
 `src/modules/auth/interfaces/email-service.interface.ts`
 
 - `sendPasswordResetEmail(email, resetToken)` method যোগ।
@@ -536,6 +583,7 @@ src/modules/auth/
 - **গুরুত্বপূর্ণ সীমাবদ্ধতা:** বর্তমান `EmailService` placeholder/log-only এবং repository-তে বাস্তব email provider/configuration পাওয়া যায়নি। এই phase-এ abstraction ও call flow implement করতে হবে; বাস্তব email delivery আছে বলে দাবি করা যাবে না। Secret reset token সাধারণ application log-এ plaintext print করা যাবে না। বাস্তব delivery-এর জন্য পরে provider credentials/configuration লাগবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `requestPasswordReset(email)`
@@ -546,19 +594,23 @@ src/modules/auth/
   - User enumeration ঠেকাতে existing/non-existing email-এর response/status/body একই রাখবে।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `forgotPassword` — validated email service-এ পাঠাবে এবং generic success response দেবে।
 
 ### Validation
+
 `forgotPasswordSchema` — existing `emailSchema` reuse করে strict body validation।
 
 ### Route
+
 `router.post("/forgot-password", <sensitive-rate-limiter>, validate(forgotPasswordSchema), authController.forgotPassword)`।
 
 - Existing API limiter-এর পাশাপাশি দরকার হলে password-reset-specific stricter rate limiter যোগ করতে হবে; অপ্রয়োজনীয় rate-limit architecture নয়।
 
 ### Acceptance criteria
+
 - Response দিয়ে account আছে কি নেই বোঝা যায় না।
 - Database-এ raw reset token নেই।
 - Reset token যথেষ্ট random, short-lived এবং single active token policy consistent।
@@ -572,6 +624,7 @@ src/modules/auth/
 **উদ্দেশ্য:** Valid, unexpired, unused reset token দিয়ে নতুন password set করা এবং সব পুরোনো sessions revoke করা।
 
 ### Repository
+
 `src/modules/auth/repositories/auth.repository.ts`
 
 - `consumePasswordResetToken(tokenHash, passwordHash, now, executor?)` — hash match ও expiry > now condition দিয়ে atomic update করবে; নতুন password hash set করবে; reset hash/expiry null করবে; `updatedAt` update করে row return করবে। Token একবারই consume হতে পারবে।
@@ -581,6 +634,7 @@ src/modules/auth/
 - Phase 03-এর `revokeAllByUserId(userId, revokedAt, executor?)` reuse করবে।
 
 ### Service
+
 `src/modules/auth/services/auth.service.ts`
 
 - `resetPassword(input)`
@@ -591,11 +645,13 @@ src/modules/auth/
   - Transaction fail হলে password/reset-token/session state partial commit হবে না।
 
 ### Controller
+
 `src/modules/auth/controllers/auth.controller.ts`
 
 - `resetPassword` — validated token/new password service-এ পাঠাবে; refresh cookie clear করবে; password/token/hash response-এ পাঠাবে না।
 
 ### Validation
+
 `resetPasswordSchema`:
 
 - `resetToken`: non-empty string; reasonable max length।
@@ -603,9 +659,11 @@ src/modules/auth/
 - `.strict()`।
 
 ### Route
+
 `router.post("/reset-password", <sensitive-rate-limiter>, validate(resetPasswordSchema), authController.resetPassword)`।
 
 ### Acceptance criteria
+
 - Expired, unknown, tampered বা already-consumed token reject হয়।
 - একই token দিয়ে concurrent reset attempt-এ সর্বোচ্চ একটি successful consume হয়।
 - Password update ও all-session revocation atomic transaction-এ হয়।
