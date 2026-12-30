@@ -21,6 +21,8 @@ CREATE TABLE "users" (
 	"status" "user_status" DEFAULT 'active' NOT NULL,
 	"avatar_url" text,
 	"email_verified_at" timestamp with time zone,
+	"password_reset_token_hash" varchar(255),
+	"password_reset_token_expires_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -29,4 +31,5 @@ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY
 CREATE INDEX "sessions_user_id_idx" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "sessions_refresh_token_hash_unique" ON "sessions" USING btree ("refresh_token_hash");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_email_unique" ON "users" USING btree ("email");--> statement-breakpoint
+CREATE UNIQUE INDEX "user_password_reset_token_hash_unique" ON "users" USING btree ("password_reset_token_hash");--> statement-breakpoint
 CREATE UNIQUE INDEX "users_single_admin_unique" ON "users" USING btree ("role") WHERE "users"."role" = 'admin';
