@@ -1,5 +1,5 @@
 import { and, eq, type GetColumnData, type SQL } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import type { PgTable, PgUpdateSetSource } from "drizzle-orm/pg-core";
 
 import { db } from "@/config/db";
 import type {
@@ -38,6 +38,23 @@ export abstract class BaseRepository<TTable extends PgTable> {
 		return record as TTable["$inferSelect"] | undefined;
 	}
 
+	protected async updateOneBy(
+		conditions: SQL[],
+		values: PgUpdateSetSource<TTable>,
+		executor: Database | DatabaseTransaction = this.db,
+	): Promise<TTable["$inferSelect"] | undefined> {
+		if (conditions.length === 0) {
+			throw new Error("updateOneBy requires at least one condition");
+		}
+
+		const [record] = await executor
+			.update(this.table as PgTable)
+			.set(values)
+			.where(and(...conditions))
+			.returning();
+
+		return record as TTable["$inferSelect"] | undefined;
+	}
 	protected async findOneBy<TColumn extends TableColumn<TTable>>(params: {
 		column: TColumn;
 		value: GetColumnData<TColumn, "raw">;
