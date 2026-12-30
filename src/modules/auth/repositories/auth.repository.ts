@@ -5,11 +5,7 @@ import {
 	type DatabaseTransaction,
 } from "@/core";
 import { type TUser, type TUserStatus, users } from "@/database/schema";
-
-export type TProfileUpdateInput = {
-	name?: string;
-	avatarUrl?: string | null;
-};
+import type { UpdateProfileInput } from "../validations/auth.validation";
 
 export class AuthRepository extends BaseRepository<typeof users> {
 	constructor(database?: Database) {
@@ -36,7 +32,7 @@ export class AuthRepository extends BaseRepository<typeof users> {
 		return this.transaction(callback);
 	}
 
-	updateProfileById(userId: string, input: TProfileUpdateInput) {
+	updateProfileById(userId: string, input: UpdateProfileInput) {
 		return this.updateOneBy([eq(users.id, userId)], {
 			name: input.name,
 			avatarUrl: input.avatarUrl,
