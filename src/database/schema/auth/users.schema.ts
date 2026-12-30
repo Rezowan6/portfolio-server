@@ -42,6 +42,7 @@ export const users = pgTable(
 			withTimezone: true,
 		})
 			.defaultNow()
+			.$onUpdate(() => new Date())
 			.notNull(),
 	},
 	(table) => [

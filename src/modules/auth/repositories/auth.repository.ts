@@ -25,7 +25,10 @@ export class AuthRepository extends BaseRepository<typeof users> {
 	}
 
 	findByEmailAndStatus(email: string, status: TUserStatus) {
-		return this.findManyBy([eq(users.email, email), eq(users.status, status)]);
+		return this.findManyBy([
+			eq(users.email, email),
+			eq(users.status, status),
+		]).then((records) => records[0]);
 	}
 
 	withTransaction<T>(callback: (tx: DatabaseTransaction) => Promise<T>) {
@@ -39,10 +42,18 @@ export class AuthRepository extends BaseRepository<typeof users> {
 		});
 	}
 
-	updatePasswordById(userId: string, passwordHash: string) {
-		return this.updateOneBy([eq(users.id, userId)], {
-			passwordHash,
-		});
+	updatePasswordById(
+		userId: string,
+		passwordHash: string,
+		executor: Database | DatabaseTransaction = this.db,
+	) {
+		return this.updateOneBy(
+			[eq(users.id, userId)],
+			{
+				passwordHash,
+			},
+			executor,
+		);
 	}
 
 	savePasswordResetToken(

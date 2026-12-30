@@ -43,10 +43,6 @@ export abstract class BaseRepository<TTable extends PgTable> {
 		values: PgUpdateSetSource<TTable>,
 		executor: Database | DatabaseTransaction = this.db,
 	): Promise<TTable["$inferSelect"] | undefined> {
-		if (conditions.length === 0) {
-			throw new Error("updateOneBy requires at least one condition");
-		}
-
 		const [record] = await executor
 			.update(this.table as PgTable)
 			.set(values)
@@ -55,6 +51,19 @@ export abstract class BaseRepository<TTable extends PgTable> {
 
 		return record as TTable["$inferSelect"] | undefined;
 	}
+
+	protected async updateManyBy(
+		conditions: SQL[],
+		values: PgUpdateSetSource<TTable>,
+		executor: Database | DatabaseTransaction = this.db,
+	): Promise<TTable["$inferSelect"][]> {
+		return executor
+			.update(this.table as PgTable)
+			.set(values)
+			.where(and(...conditions))
+			.returning() as Promise<TTable["$inferSelect"][]>;
+	}
+
 	protected async findOneBy<TColumn extends TableColumn<TTable>>(params: {
 		column: TColumn;
 		value: GetColumnData<TColumn, "raw">;

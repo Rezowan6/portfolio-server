@@ -1,6 +1,11 @@
 import { BaseService } from "@/core";
 import { AppError } from "@/utils/AppError";
-import { createTokenPair, hashToken, tokensMatch } from "@/utils/jwt";
+import {
+	createTokenPair,
+	hashToken,
+	tokensMatch,
+	verifyRefreshToken,
+} from "@/utils/jwt";
 import { comparePassword, hashPassword } from "@/utils/password";
 import { generateUUID } from "@/utils/uuid";
 import type { IEmailService } from "../interfaces/email-service.interface";
@@ -9,8 +14,10 @@ import type { AuthRepository } from "../repositories/auth.repository";
 import type { SessionRepository } from "../repositories/session.repository";
 import type {
 	ChangePasswordInput,
+	ForgotPasswordInput,
 	LoginInput,
 	RegisterInput,
+	ResetPasswordInput,
 	UpdateProfileInput,
 } from "../validations/auth.validation";
 
@@ -25,6 +32,26 @@ export type AuthServiceDependencies = {
 export class AuthService extends BaseService<AuthServiceDependencies> {
 	constructor(dependencies: AuthServiceDependencies) {
 		super(dependencies);
+	}
+
+	private readRefreshToken(refreshToken: string): {
+		userId: string;
+		sessionId: string;
+	} {
+		try {
+			const payload = verifyRefreshToken(refreshToken);
+
+			if (!payload.sub || !payload.jti) {
+				throw new Error("Invalid refresh token payload");
+			}
+
+			return {
+				userId: payload.sub,
+				sessionId: payload.jti,
+			};
+		} catch {
+			throw AppError.unauthorized("Invalid or expired refresh token");
+		}
 	}
 
 	async register(input: RegisterInput): Promise<PublicUser> {
@@ -134,7 +161,7 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 
 	async refreshToken(refreshToken: string) {
 		const { authRepository, sessionRepository } = this.dependencies;
-		const input = this.readRefereshToken(refreshToken);
+		const input = this.readRefreshToken(refreshToken);
 		const session = await sessionRepository.findById(input.sessionId);
 
 		if (
@@ -192,14 +219,14 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		};
 	}
 
-	async logoutCurrentSession(refreshToken?: string) {
+	async logout(refreshToken?: string) {
 		const { sessionRepository } = this.dependencies;
 
 		if (!refreshToken) {
 			throw AppError.badRequest("Refresh token is required");
 		}
 
-		const input = this.readRefereshToken(refreshToken);
+		const input = this.readRefreshToken(refreshToken);
 
 		const session = await sessionRepository.findById(input.sessionId);
 
@@ -210,7 +237,7 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		await sessionRepository.revokeByIdAndUserIdAndTokenHash(
 			session.id,
 			session.userId,
-			session.refreshTokenHash,
+			hashToken(refreshToken),
 			new Date(),
 		);
 	}
@@ -295,10 +322,13 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		});
 	}
 
-	async forgotPassword(email: string) {
+	async forgotPassword(input: ForgotPasswordInput) {
 		const { authRepository, emailService } = this.dependencies;
 
-		const user = await authRepository.findByEmailAndStatus(email, "active");
+		const user = await authRepository.findByEmailAndStatus(
+			input.email,
+			"active",
+		);
 
 		if (!user) {
 			throw AppError.notFound("User not found");
@@ -317,15 +347,15 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		await emailService.sendPasswordResetEmail(user.email, resetToken);
 	}
 
-	async resetPassword(token: string, newPassword: string) {
+	async resetPassword(input: ResetPasswordInput) {
 		const { authRepository } = this.dependencies;
 
-		const tokenHash = hashToken(token);
+		const tokenHash = hashToken(input.resetToken);
 		const now = new Date();
 
 		const updatedUser = await authRepository.consumePasswordResetToken(
 			tokenHash,
-			await hashPassword(newPassword),
+			await hashPassword(input.newPassword),
 			now,
 		);
 

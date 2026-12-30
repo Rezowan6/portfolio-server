@@ -1,6 +1,10 @@
 import { eq, gt, isNull, ne } from "drizzle-orm";
 
-import { BaseRepository, type Database } from "@/core";
+import {
+	BaseRepository,
+	type Database,
+	type DatabaseTransaction,
+} from "@/core";
 import { sessions, type TUserSession } from "@/database/schema";
 
 export type TRotateRefreshTokenInput = {
@@ -11,6 +15,8 @@ export type TRotateRefreshTokenInput = {
 	expiresAt: Date;
 	lastUsedAt: Date;
 };
+
+type QueryExecutor = Database | DatabaseTransaction;
 
 export class SessionRepository extends BaseRepository<typeof sessions> {
 	constructor(database?: Database) {
@@ -101,7 +107,7 @@ export class SessionRepository extends BaseRepository<typeof sessions> {
 	}
 
 	revokeAllByUserId(userId: string, revokedAt: Date) {
-		return this.updateOneBy(
+		return this.updateManyBy(
 			[eq(sessions.userId, userId), isNull(sessions.revokedAt)],
 			{
 				revokedAt,
@@ -113,6 +119,7 @@ export class SessionRepository extends BaseRepository<typeof sessions> {
 		userId: string,
 		currentSessionId: string,
 		revokedAt: Date,
+		executor: QueryExecutor = this.db,
 	) {
 		return this.updateOneBy(
 			[
@@ -123,6 +130,7 @@ export class SessionRepository extends BaseRepository<typeof sessions> {
 			{
 				revokedAt,
 			},
+			executor,
 		);
 	}
 }
