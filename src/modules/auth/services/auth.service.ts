@@ -4,28 +4,17 @@ import { createTokenPair, hashToken } from "@/utils/jwt";
 import { comparePassword, hashPassword } from "@/utils/password";
 import { generateUUID } from "@/utils/uuid";
 import { type PublicUser, toPublicUser } from "../mappers/auth.mapper";
-import {
-	type AuthRepository,
-	defaultAuthRepository,
-} from "../repositories/auth.repository";
-import {
-	defaultSessionRepository,
-	type SessionRepository,
-} from "../repositories/session.repository";
+import type { AuthRepository } from "../repositories/auth.repository";
+import type { SessionRepository } from "../repositories/session.repository";
 import type { LoginInput, RegisterInput } from "../validations/auth.validation";
 
-type AuthServiceDependencies = {
+export type AuthServiceDependencies = {
 	authRepository: AuthRepository;
 	sessionRepository: SessionRepository;
 };
 
 export class AuthService extends BaseService<AuthServiceDependencies> {
-	constructor(
-		dependencies: AuthServiceDependencies = {
-			authRepository: defaultAuthRepository,
-			sessionRepository: defaultSessionRepository,
-		},
-	) {
+	constructor(dependencies: AuthServiceDependencies) {
 		super(dependencies);
 	}
 
@@ -128,5 +117,3 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 		return toPublicUser(user);
 	}
 }
-
-export const authService = new AuthService();

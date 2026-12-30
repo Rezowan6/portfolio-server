@@ -3,7 +3,7 @@ import { getRefreshTokenCookieOptions } from "@/config/cookie.config";
 import { BaseController } from "@/core";
 import { getIdParam } from "@/utils/getIdParam";
 import { getRequestMetadata } from "@/utils/request-metadata";
-import { authService } from "../services/auth.service";
+import { authService } from "../auth.module";
 
 class AuthController extends BaseController {
 	register = async (req: Request, res: Response) => {
