@@ -8,15 +8,25 @@ import {
 	type AuthRepository,
 	defaultAuthRepository,
 } from "../repositories/auth.repository";
+import {
+	defaultSessionRepository,
+	type SessionRepository,
+} from "../repositories/session.repository";
 import type { LoginInput, RegisterInput } from "../validations/auth.validation";
 
 type AuthServiceDependencies = {
 	authRepository: AuthRepository;
+	sessionRepository: SessionRepository;
 };
 
 export class AuthService extends BaseService<AuthServiceDependencies> {
-	constructor(authRepository: AuthRepository = defaultAuthRepository) {
-		super({ authRepository });
+	constructor(
+		dependencies: AuthServiceDependencies = {
+			authRepository: defaultAuthRepository,
+			sessionRepository: defaultSessionRepository,
+		},
+	) {
+		super(dependencies);
 	}
 
 	async register(input: RegisterInput): Promise<PublicUser> {
@@ -49,7 +59,7 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 			ipAddress: string | null;
 		},
 	) {
-		const { authRepository } = this.dependencies;
+		const { authRepository, sessionRepository } = this.dependencies;
 
 		const user = await authRepository.findByEmail(input.email);
 
@@ -80,7 +90,7 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 			sessionId,
 		);
 
-		const session = await authRepository.createSession({
+		const session = await sessionRepository.createSession({
 			id: sessionId,
 			userId: user.id,
 			refreshTokenHash: hashToken(tokens.refreshToken),
