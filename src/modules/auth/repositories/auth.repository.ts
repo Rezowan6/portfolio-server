@@ -4,7 +4,7 @@ import {
 	type Database,
 	type DatabaseTransaction,
 } from "@/core";
-import { type TUser, type TUserStatus, users } from "@/database/schema";
+import { type TUserInsert, type TUserStatus, users } from "@/database/schema";
 import type { UpdateProfileInput } from "../validations/auth.validation";
 
 export class AuthRepository extends BaseRepository<typeof users> {
@@ -12,7 +12,7 @@ export class AuthRepository extends BaseRepository<typeof users> {
 		super(users, database);
 	}
 
-	createUser(input: TUser) {
+	createUser(input: TUserInsert) {
 		return this.create(input);
 	}
 
@@ -71,6 +71,7 @@ export class AuthRepository extends BaseRepository<typeof users> {
 		tokenHash: string,
 		passwordHash: string,
 		now: Date,
+		executor: Database | DatabaseTransaction = this.db,
 	) {
 		return this.updateOneBy(
 			[
@@ -82,6 +83,7 @@ export class AuthRepository extends BaseRepository<typeof users> {
 				passwordResetTokenHash: null,
 				passwordResetTokenExpiresAt: null,
 			},
+			executor,
 		);
 	}
 }

@@ -348,19 +348,56 @@ export class AuthService extends BaseService<AuthServiceDependencies> {
 	}
 
 	async resetPassword(input: ResetPasswordInput) {
-		const { authRepository } = this.dependencies;
+		const { authRepository, sessionRepository } = this.dependencies;
 
 		const tokenHash = hashToken(input.resetToken);
+		const passwordHash = await hashPassword(input.newPassword);
 		const now = new Date();
 
-		const updatedUser = await authRepository.consumePasswordResetToken(
-			tokenHash,
-			await hashPassword(input.newPassword),
-			now,
-		);
+		await authRepository.withTransaction(async (tx) => {
+			const updatedUser = await authRepository.consumePasswordResetToken(
+				tokenHash,
+				passwordHash,
+				now,
+				tx,
+			);
 
-		if (!updatedUser) {
-			throw AppError.badRequest("Invalid or expired password reset token");
+			if (!updatedUser) {
+				throw AppError.badRequest("Invalid or expired password reset token");
+			}
+
+			await sessionRepository.revokeAllByUserId(updatedUser.id, now, tx);
+		});
+	}
+
+	async listSessions(userId: string, currentSessionId: string) {
+		const sessions =
+			await this.dependencies.sessionRepository.findActiveByUserId(
+				userId,
+				new Date(),
+			);
+
+		return sessions.map((session) => ({
+			id: session.id,
+			userAgent: session.userAgent,
+			ipAddress: session.ipAddress,
+			createdAt: session.createdAt,
+			lastUsedAt: session.lastUsedAt,
+			expiresAt: session.expiresAt,
+			isCurrent: session.id === currentSessionId,
+		}));
+	}
+
+	async revokeSession(userId: string, sessionId: string) {
+		const revoked =
+			await this.dependencies.sessionRepository.revokeByIdAndUserId(
+				sessionId,
+				userId,
+				new Date(),
+			);
+
+		if (!revoked) {
+			throw AppError.notFound("Active session not found");
 		}
 	}
 }

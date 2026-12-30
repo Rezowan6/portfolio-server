@@ -11,3 +11,10 @@ export const getRefreshTokenCookieOptions = (
 	path: `${env.API_PREFIX}/auth`,
 	expires: expiresAt,
 });
+
+export const getClearRefreshTokenCookieOptions = (): CookieOptions => ({
+	httpOnly: true,
+	secure: env.NODE_ENV === "production",
+	sameSite: "strict",
+	path: `${env.API_PREFIX}/auth`,
+});

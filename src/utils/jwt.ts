@@ -33,7 +33,10 @@ const refreshOptions = (sessionId: string): SignOptions => ({
 });
 
 export const createTokenPair = (payload: TokenPayload, sessionId: string) => {
-	const accessToken = jwt.sign(payload, accessSecret, accessOptions);
+	const accessToken = jwt.sign(payload, accessSecret, {
+		...accessOptions,
+		jwtid: sessionId,
+	});
 	const refreshToken = jwt.sign(
 		payload,
 		refreshSecret,

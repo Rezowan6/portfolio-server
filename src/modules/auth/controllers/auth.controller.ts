@@ -4,6 +4,7 @@ import {
 	getRefreshTokenCookieOptions,
 } from "@/config/cookie.config";
 import { BaseController } from "@/core";
+import { getAuthContext } from "@/utils/getAuthContext";
 import { getIdParam } from "@/utils/getIdParam";
 import { getRequestMetadata } from "@/utils/request-metadata";
 import { authService } from "../auth.module";
@@ -46,7 +47,7 @@ class AuthController extends BaseController {
 	};
 
 	refreshToken = async (req: Request, res: Response) => {
-		const result = await authService.refreshToken(req.cookies.refreshtoken);
+		const result = await authService.refreshToken(req.cookies.refreshToken);
 
 		const { refreshToken, ...tokens } = result.tokens;
 
@@ -84,7 +85,7 @@ class AuthController extends BaseController {
 		clearRefreshCookie(res);
 
 		return this.sendResponse(res, {
-			message: "Looged out from all session",
+			message: "Logged out from all sessions",
 		});
 	};
 
@@ -121,14 +122,14 @@ class AuthController extends BaseController {
 	resetPassword = async (req: Request, res: Response) => {
 		await authService.resetPassword(req.body);
 
-		clearRefreshcookie(res);
+		clearRefreshCookie(res);
 
 		return this.sendResponse(res, {
 			message: "Password reset successfully",
 		});
 	};
 
-	listSesion = async (req: Request, res: Response) => {
+	listSessions = async (req: Request, res: Response) => {
 		const auth = getAuthContext(req);
 
 		const sessions = await authService.listSessions(
@@ -144,14 +145,19 @@ class AuthController extends BaseController {
 
 	revokeSession = async (req: Request, res: Response) => {
 		const auth = getAuthContext(req);
-
 		const sessionId = getIdParam(req);
 
 		await authService.revokeSession(auth.userId, sessionId);
+
+		return this.sendResponse(res, {
+			message: "Session revoked successfully",
+		});
 	};
 
-	get = async (req: Request<{ id: string }>, res: Response) => {
-		const user = await authService.getMe(getIdParam(req));
+	getMe = async (req: Request, res: Response) => {
+		const auth = getAuthContext(req);
+
+		const user = await authService.getMe(auth.userId);
 
 		return this.sendResponse(res, {
 			message: "User retrieved successfully",

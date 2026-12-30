@@ -5,7 +5,7 @@ import {
 	type Database,
 	type DatabaseTransaction,
 } from "@/core";
-import { sessions, type TUserSession } from "@/database/schema";
+import { sessions, type TUserSessionInsert } from "@/database/schema";
 
 export type TRotateRefreshTokenInput = {
 	sessionId: string;
@@ -23,7 +23,7 @@ export class SessionRepository extends BaseRepository<typeof sessions> {
 		super(sessions, database);
 	}
 
-	createSession(input: TUserSession) {
+	createSession(input: TUserSessionInsert) {
 		return this.create(input);
 	}
 
@@ -106,12 +106,17 @@ export class SessionRepository extends BaseRepository<typeof sessions> {
 		);
 	}
 
-	revokeAllByUserId(userId: string, revokedAt: Date) {
+	revokeAllByUserId(
+		userId: string,
+		revokedAt: Date,
+		executor: QueryExecutor = this.db,
+	) {
 		return this.updateManyBy(
 			[eq(sessions.userId, userId), isNull(sessions.revokedAt)],
 			{
 				revokedAt,
 			},
+			executor,
 		);
 	}
 
@@ -121,7 +126,7 @@ export class SessionRepository extends BaseRepository<typeof sessions> {
 		revokedAt: Date,
 		executor: QueryExecutor = this.db,
 	) {
-		return this.updateOneBy(
+		return this.updateManyBy(
 			[
 				eq(sessions.userId, userId),
 				ne(sessions.id, currentSessionId),

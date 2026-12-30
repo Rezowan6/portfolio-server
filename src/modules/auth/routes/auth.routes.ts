@@ -1,34 +1,56 @@
 import { Router } from "express";
 
+import { auth } from "@/middlewares/auth.middleware";
+import { passwordResetRateLimiter } from "@/middlewares/rateLimit.middleware";
 import { validate } from "@/middlewares/validate.middleware";
 
 import { authController } from "../controllers/auth.controller";
+
 import {
 	changePasswordSchema,
 	forgotPasswordSchema,
 	loginSchema,
-	refreshTokenSchema,
 	registerSchema,
 	resetPasswordSchema,
 	updateProfileSchema,
 } from "../validations/auth.validation";
-import { passwordResetRateLimiter } from "@/middlewares/rateLimit.middleware";
 
 const router = Router();
 
+// Public routes
 router.post("/register", validate(registerSchema), authController.register);
 
 router.post("/login", validate(loginSchema), authController.login);
-router.post("/logout", auth, authController.logout);
-router.post("/logout-all", auth, authController.logoutAll);
+
+router.post("/refresh-token", authController.refreshToken);
+
 router.post(
-	"/refresh-token",
-	validate(refreshTokenSchema),
-	authController.refreshToken,
+	"/forgot-password",
+	passwordResetRateLimiter,
+	validate(forgotPasswordSchema),
+	authController.forgotPassword,
 );
 
-router.get("/me", auth, validate(updateProfileSchema), authController.updateMe);
-router.get("/:id", authController.get);
+router.post(
+	"/reset-password",
+	passwordResetRateLimiter,
+	validate(resetPasswordSchema),
+	authController.resetPassword,
+);
+
+// Protected routes
+router.post("/logout", auth, authController.logout);
+
+router.post("/logout-all", auth, authController.logoutAll);
+
+router.get("/me", auth, authController.getMe);
+
+router.patch(
+	"/me",
+	auth,
+	validate(updateProfileSchema),
+	authController.updateMe,
+);
 
 router.patch(
 	"/change-password",
@@ -37,20 +59,8 @@ router.patch(
 	authController.changePassword,
 );
 
-router.patch(
-	"/forgot-password",
-	passwordResetRateLimiter,
-	validate(forgotPasswordSchema),
-	authController.forgotPassword,
-);
+router.get("/sessions", auth, authController.listSessions);
 
-router.patch(
-	"/reset-password",
-	passwordResetRateLimiter,
-	validate(resetPasswordSchema),
-	authController.resetPassword,
-);
-
-router.get("/sessions/:id", auth, authController.resetPassword);
+router.delete("/sessions/:id", auth, authController.revokeSession);
 
 export default router;
