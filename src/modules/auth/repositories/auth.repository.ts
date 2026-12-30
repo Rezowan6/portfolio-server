@@ -1,6 +1,15 @@
-import { eq } from "drizzle-orm";
-import { BaseRepository, type Database } from "@/core";
+import { eq, gt } from "drizzle-orm";
+import {
+	BaseRepository,
+	type Database,
+	type DatabaseTransaction,
+} from "@/core";
 import { type TUser, type TUserStatus, users } from "@/database/schema";
+
+export type TProfileUpdateInput = {
+	name?: string;
+	avatarUrl?: string | null;
+};
 
 export class AuthRepository extends BaseRepository<typeof users> {
 	constructor(database?: Database) {
@@ -21,6 +30,52 @@ export class AuthRepository extends BaseRepository<typeof users> {
 
 	findByEmailAndStatus(email: string, status: TUserStatus) {
 		return this.findManyBy([eq(users.email, email), eq(users.status, status)]);
+	}
+
+	withTransaction<T>(callback: (tx: DatabaseTransaction) => Promise<T>) {
+		return this.transaction(callback);
+	}
+
+	updateProfileById(userId: string, input: TProfileUpdateInput) {
+		return this.updateOneBy([eq(users.id, userId)], {
+			name: input.name,
+			avatarUrl: input.avatarUrl,
+		});
+	}
+
+	updatePasswordById(userId: string, passwordHash: string) {
+		return this.updateOneBy([eq(users.id, userId)], {
+			passwordHash,
+		});
+	}
+
+	savePasswordResetToken(
+		userId: string,
+		resetTokenHash: string,
+		expiresAt: Date,
+	) {
+		return this.updateOneBy([eq(users.id, userId)], {
+			passwordResetTokenHash: resetTokenHash,
+			passwordResetTokenExpiresAt: expiresAt,
+		});
+	}
+
+	consumePasswordResetToken(
+		tokenHash: string,
+		passwordHash: string,
+		now: Date,
+	) {
+		return this.updateOneBy(
+			[
+				eq(users.passwordResetTokenHash, tokenHash),
+				gt(users.passwordResetTokenExpiresAt, now),
+			],
+			{
+				passwordHash,
+				passwordResetTokenHash: null,
+				passwordResetTokenExpiresAt: null,
+			},
+		);
 	}
 }
 export const defaultAuthRepository = new AuthRepository();

@@ -26,6 +26,13 @@ export const users = pgTable(
 			withTimezone: true,
 		}),
 
+		passwordResetTokenHash: varchar("password_reset_token_hash", {
+			length: 255,
+		}),
+		passwordResetTokenExpiresAt: timestamp("password_reset_token_expires_at", {
+			withTimezone: true,
+		}),
+
 		createdAt: timestamp("created_at", {
 			withTimezone: true,
 		})
@@ -39,6 +46,9 @@ export const users = pgTable(
 	},
 	(table) => [
 		uniqueIndex("users_email_unique").on(table.email),
+		uniqueIndex("user_password_reset_token_hash_unique").on(
+			table.passwordResetTokenHash,
+		),
 		uniqueIndex("users_single_admin_unique")
 			.on(table.role)
 			.where(sql`${table.role} = 'admin'`),

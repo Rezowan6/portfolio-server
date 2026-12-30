@@ -6,6 +6,16 @@ export class EmailService implements IEmailService {
 		// Implement the logic to send a welcome email here
 		console.log(`Sending welcome email to ${email}`);
 	}
+
+	async sendPasswordResetEmail(
+		email: string,
+		resetToken: string,
+	): Promise<void> {
+		// Implement the logic to send a password reset email here
+		console.log(
+			`Sending password reset email to ${email} with token ${resetToken}`,
+		);
+	}
 }
 // ? Exact type check to ensure EmailService implements IEmailService
 export const emailServiceCheck: Exact<IEmailService, EmailService> =
