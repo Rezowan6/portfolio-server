@@ -1,17 +1,15 @@
 import { Router } from "express";
 
-import { validateRequest } from "@/middlewares/validate.middleware";
+import { validate } from "@/middlewares/validate.middleware";
 
 import { authController } from "../controllers/auth.controller";
-import { registerSchema } from "../validations/auth.validation";
+import { loginSchema, registerSchema } from "../validations/auth.validation";
 
 const router = Router();
 
-router.post(
-	"/register",
-	validateRequest(registerSchema),
-	authController.register,
-);
+router.post("/register", validate(registerSchema), authController.register);
+
+router.post("/login", validate(loginSchema), authController.login);
 
 router.get("/:id", authController.get);
 

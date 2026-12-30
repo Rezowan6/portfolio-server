@@ -56,3 +56,5 @@ export const sessions = pgTable(
 		),
 	],
 );
+
+export type TUserSession = typeof sessions.$inferInsert;

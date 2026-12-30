@@ -3,7 +3,7 @@ import type { ZodType } from "zod";
 
 type RequestTarget = "body" | "query" | "params";
 
-export const validateRequest = (
+export const validate = (
 	schema: ZodType,
 	target: RequestTarget = "body",
 ): RequestHandler => {
